@@ -10,12 +10,13 @@ final class NgesendTransportFactory
 {
     public function __construct(
         private readonly Ngesend $ngesend,
+        private readonly ?string $defaultApiKey = null,
     ) {
     }
 
     /**
-     * Creates a `NgesendTransport`, allowing per-mailer API key or base_url overrides
-     * inside `config/mail.php` (`mailers.ngesend.key` / `mailers.ngesend.api_key`).
+     * Creates a `NgesendTransport`, allowing per-mailer API key, base_url, or timeout overrides
+     * inside `config/mail.php` (`mailers.ngesend.*`).
      *
      * @param array<string, mixed> $config
      */
@@ -23,22 +24,24 @@ final class NgesendTransportFactory
     {
         $overrideKey = $config['api_key'] ?? $config['key'] ?? null;
         $overrideBaseUrl = $config['base_url'] ?? $config['url'] ?? null;
+        $overrideTimeout = $config['timeout'] ?? null;
 
-        if (
-            (is_string($overrideKey) && trim($overrideKey) !== '')
-            || (is_string($overrideBaseUrl) && trim($overrideBaseUrl) !== '')
-        ) {
+        $hasKeyOverride = is_string($overrideKey) && trim($overrideKey) !== '';
+        $hasBaseUrlOverride = is_string($overrideBaseUrl) && trim($overrideBaseUrl) !== '';
+        $hasTimeoutOverride = is_numeric($overrideTimeout) && (float) $overrideTimeout > 0;
+
+        if ($hasKeyOverride || $hasBaseUrlOverride || $hasTimeoutOverride) {
             $options = [];
-            if (is_string($overrideBaseUrl) && trim($overrideBaseUrl) !== '') {
+            if ($hasBaseUrlOverride) {
                 $options['baseUrl'] = trim($overrideBaseUrl);
             }
-            if (isset($config['timeout']) && (is_int($config['timeout']) || is_float($config['timeout']))) {
-                $options['timeout'] = (float) $config['timeout'];
+            if ($hasTimeoutOverride) {
+                $options['timeout'] = (float) $overrideTimeout;
             }
 
-            $keyToUse = is_string($overrideKey) && trim($overrideKey) !== ''
+            $keyToUse = $hasKeyOverride
                 ? trim($overrideKey)
-                : null;
+                : ($this->defaultApiKey !== null && trim($this->defaultApiKey) !== '' ? trim($this->defaultApiKey) : null);
 
             if ($keyToUse !== null) {
                 return new NgesendTransport(Ngesend::client($keyToUse, $options));

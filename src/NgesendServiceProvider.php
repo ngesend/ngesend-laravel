@@ -38,7 +38,7 @@ final class NgesendServiceProvider extends ServiceProvider
             if (is_string($baseUrl) && trim($baseUrl) !== '') {
                 $options['baseUrl'] = trim($baseUrl);
             }
-            if (is_int($timeout) || is_float($timeout) || (is_numeric($timeout) && (float) $timeout > 0)) {
+            if (is_numeric($timeout) && (float) $timeout > 0) {
                 $options['timeout'] = (float) $timeout;
             }
 
@@ -58,7 +58,16 @@ final class NgesendServiceProvider extends ServiceProvider
 
         $registerDriver = function (MailManager $manager): void {
             $manager->extend('ngesend', function (array $config = []): mixed {
-                $factory = new NgesendTransportFactory($this->app->make(Ngesend::class));
+                /** @var \Illuminate\Contracts\Config\Repository $appConfig */
+                $appConfig = $this->app->make('config');
+                $defaultKey = $appConfig->get('ngesend.api_key')
+                    ?? $appConfig->get('services.ngesend.key')
+                    ?? $appConfig->get('services.ngesend.api_key');
+
+                $factory = new NgesendTransportFactory(
+                    $this->app->make(Ngesend::class),
+                    is_string($defaultKey) && trim($defaultKey) !== '' ? trim($defaultKey) : null
+                );
                 return $factory->make($config);
             });
         };

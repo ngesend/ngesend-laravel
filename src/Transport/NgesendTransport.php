@@ -145,13 +145,16 @@ final class NgesendTransport extends AbstractTransport
 
         if ($headers->has(self::VARIABLES_HEADER)) {
             $varsRaw = trim($headers->get(self::VARIABLES_HEADER)->getBodyAsString());
+            $headers->remove(self::VARIABLES_HEADER);
             if ($varsRaw !== '') {
                 $decodedVars = json_decode($varsRaw, true);
-                if (json_last_error() === JSON_ERROR_NONE && is_array($decodedVars)) {
-                    $payload['variables'] = $decodedVars;
+                if (json_last_error() !== JSON_ERROR_NONE || !is_array($decodedVars)) {
+                    throw new TransportException(
+                        sprintf('Invalid JSON in %s header: %s', self::VARIABLES_HEADER, json_last_error_msg())
+                    );
                 }
+                $payload['variables'] = $decodedVars;
             }
-            $headers->remove(self::VARIABLES_HEADER);
         }
 
         try {

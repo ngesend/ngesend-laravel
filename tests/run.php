@@ -255,5 +255,36 @@ runTest('NgesendServiceProvider throws ApiKeyIsMissing when no API key is config
     assertThrows(ApiKeyIsMissing::class, static fn () => $app->make(Ngesend::class));
 });
 
+runTest('NgesendTransport rejects invalid JSON in X-Ngesend-Variables header', static function (): void {
+    $client = Ngesend::client('ngs_live_vars', [
+        'transport' => static fn (): array => [202, [], '{"id":"em_vars"}'],
+    ]);
+
+    $transport = new NgesendTransport($client);
+    $email = (new Email())
+        ->from('noreply@acme.dev')
+        ->to('user@example.com')
+        ->subject('Vars')
+        ->text('Body');
+    $email->getHeaders()->addTextHeader(NgesendTransport::VARIABLES_HEADER, '{invalid-json');
+
+    $exc = assertThrows(TransportException::class, static fn () => $transport->send($email));
+    assertTrue(str_contains($exc->getMessage(), 'Invalid JSON'));
+});
+
+runTest('NgesendTransportFactory honors base_url override when only defaultApiKey is provided', static function (): void {
+    $defaultClient = Ngesend::client('ngs_default_key');
+    $factory = new NgesendTransportFactory($defaultClient, 'ngs_default_key');
+
+    // Valid override succeeds and returns a distinct transport using the overridden URL
+    $custom = $factory->make(['base_url' => 'https://proxy.example.test', 'timeout' => 10]);
+    assertTrue($custom instanceof NgesendTransport);
+
+    // Invalid base_url proves the override is NOT silently ignored when key is omitted
+    assertThrows(InvalidArgumentException::class, static fn () => $factory->make([
+        'base_url' => 'https://user:pass@proxy.example.test',
+    ]));
+});
+
 fwrite(STDOUT, "\nResult: {$passed} passed, {$failed} failed.\n");
 exit($failed > 0 ? 1 : 0);
