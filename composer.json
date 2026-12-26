@@ -1,0 +1,65 @@
+{
+    "name": "ngesend/ngesend-laravel",
+    "description": "Official Laravel Mailer integration and Facade for the ngesend transactional email API.",
+    "keywords": [
+        "ngesend",
+        "laravel",
+        "mail",
+        "mailer",
+        "transactional-email",
+        "ses",
+        "webhook",
+        "sdk"
+    ],
+    "homepage": "https://ngesend.dev",
+    "license": "MIT",
+    "type": "library",
+    "authors": [
+        {
+            "name": "ngesend",
+            "homepage": "https://ngesend.dev"
+        }
+    ],
+    "support": {
+        "docs": "https://ngesend.dev/docs",
+        "source": "https://github.com/ngesend/ngesend-laravel",
+        "issues": "https://github.com/ngesend/ngesend-laravel/issues"
+    },
+    "require": {
+        "php": ">=8.1",
+        "illuminate/contracts": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/mail": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/support": "^10.0|^11.0|^12.0|^13.0",
+        "ngesend/ngesend-php": "^0.1",
+        "symfony/mailer": "^6.2|^7.0|^8.0",
+        "symfony/mime": "^6.2|^7.0|^8.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Ngesend\\Laravel\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Ngesend\\Laravel\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Ngesend\\Laravel\\NgesendServiceProvider"
+            ],
+            "aliases": {
+                "Ngesend": "Ngesend\\Laravel\\Facades\\Ngesend"
+            }
+        }
+    },
+    "scripts": {
+        "test": "php tests/run.php"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
